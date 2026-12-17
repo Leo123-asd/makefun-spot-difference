@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Spot the Difference — 6 Levels</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(160deg,#1b2a6b 0%,#3b2a7a 45%,#7a2a6b 100%);
+    min-height:100dvh;color:#fff;user-select:none;-webkit-user-select:none;
+    touch-action:manipulation;padding:14px 12px 28px;
+  }
+  .wrap{max-width:1060px;margin:0 auto}
+  header{text-align:center;margin:4px 0 12px}
+  h1{margin:0;font-size:clamp(26px,5vw,42px);letter-spacing:.5px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+  h1 .accent{color:#ffd94d}
+  .sub{opacity:.88;margin-top:4px;font-size:clamp(13px,2.6vw,16px)}
+  .hud{
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0;
+  }
+  .stat{
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
+    border-radius:14px;padding:7px 14px;min-width:96px;text-align:center;backdrop-filter:blur(4px);
+  }
+  .stat .k{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;opacity:.8}
+  .stat .v{display:block;font-size:20px;font-weight:800;line-height:1.15}
+  .bar{height:12px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin:4px auto 14px;max-width:720px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#37e08b,#ffd94d);border-radius:99px;transition:width .35s ease}
+  .levels{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+  .levels button{
+    border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;
+    border-radius:99px;padding:7px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;
+    transition:transform .12s,background .12s;
+  }
+  .levels button:hover{transform:translateY(-1px)}
+  .levels button.active{background:#ffd94d;color:#4a2c00;border-color:#ffd94d}
+  .levels button.done{border-color:#37e08b}
+  .levels button.done::after{content:" ✓";color:#37e08b}
+  .levels button.active.done::after{color:#1c7a46}
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .board{
+    background:#fff;border-radius:18px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.35);
+  }
+  .board .cap{
+    color:#333;font-weight:800;text-align:center;font-size:13px;letter-spacing:1.4px;
+    text-transform:uppercase;padding:2px 0 7px;
+  }
+  .stage{position:relative;border-radius:12px;overflow:hidden;line-height:0;cursor:crosshair;background:#cfe8ff}
+  .stage svg{width:100%;height:auto;display:block}
+  .marker{
+    position:absolute;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);
+    border:4px solid #22c55e;border-radius:50%;pointer-events:none;
+    box-shadow:0 0 0 2px #fff inset,0 2px 8px rgba(0,0,0,.35);
+    animation:pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  .marker::after{
+    content:"✓";position:absolute;right:-9px;top:-13px;background:#22c55e;color:#fff;
+    width:21px;height:21px;border-radius:50%;font-size:13px;font-weight:900;line-height:21px;text-align:center;
+    box-shadow:0 1px 4px rgba(0,0,0,.35);
+  }
+  @keyframes pop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+  .miss{
+    position:absolute;transform:translate(-50%,-50%);color:#ef4444;font-size:30px;font-weight:900;
+    pointer-events:none;text-shadow:0 0 4px #fff,0 0 4px #fff;animation:missfade .7s ease forwards;line-height:1;
+  }
+  @keyframes missfade{0%{opacity:1;scale:1.3}100%{opacity:0;scale:.8}}
+  .hintring{
+    position:absolute;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);
+    border:4px dashed #f59e0b;border-radius:50%;pointer-events:none;
+    animation:hintpulse .55s ease-in-out 4 alternate;
+  }
+  @keyframes hintpulse{from{scale:.75;opacity:.55}to{scale:1.12;opacity:1}}
+  .spot{
+    position:absolute;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);
+    background:transparent;border:0;padding:0;pointer-events:none;border-radius:50%;
+  }
+  .spot:focus-visible{outline:4px solid #2563eb;outline-offset:-4px;background:rgba(37,99,235,.18)}
+  .controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  .btn{
+    border:0;border-radius:14px;padding:12px 22px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;
+    background:#ffd94d;color:#4a2c00;box-shadow:0 5px 0 #c79a12;transition:transform .1s,box-shadow .1s;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c79a12}
+  .btn.secondary{background:rgba(255,255,255,.16);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.35)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .how{
+    max-width:760px;margin:18px auto 0;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:13px 18px;
+    font-size:14.5px;line-height:1.55;text-align:center;
+  }
+  .toast{
+    position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);z-index:50;
+    background:#111827;color:#fff;padding:11px 20px;border-radius:99px;font-weight:800;
+    box-shadow:0 10px 26px rgba(0,0,0,.4);transition:transform .3s ease;max-width:92vw;text-align:center;
+  }
+  .toast.show{transform:translate(-50%,0)}
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,8,40,.66);z-index:40;display:none;
+    align-items:center;justify-content:center;padding:18px;
+  }
+  .overlay.show{display:flex}
+  .card{
+    background:#fff;color:#1f2430;border-radius:24px;padding:28px 30px;max-width:460px;width:100%;
+    text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:pop .4s cubic-bezier(.2,1.5,.4,1);
+  }
+  .card .big{font-size:54px;line-height:1}
+  .card h2{margin:8px 0 4px;font-size:28px}
+  .card p{margin:6px 0;color:#4b5563;line-height:1.5}
+  .card .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+  .card .cell{background:#f3f4f6;border-radius:14px;padding:10px}
+  .card .cell .k{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#6b7280}
+  .card .cell .v{font-size:22px;font-weight:900}
+  .card .btn{width:100%}
+  @media (max-width:640px){
+    body{padding:10px 8px 24px}
+    .boards{grid-template-columns:1fr;gap:10px}
+    .stat{min-width:76px;padding:6px 9px}
+    .stat .v{font-size:17px}
+    .board{padding:6px;border-radius:14px}
+    .marker{border-width:3px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🔍 Spot the <span class="accent">Difference</span></h1>
+    <div class="sub" id="levelTitle">Level 1 · Sunny Park</div>
+  </header>
+
+  <div class="hud" aria-live="polite">
+    <div class="stat"><span class="k">Found</span><span class="v" id="stFound">0 / 7</span></div>
+    <div class="stat"><span class="k">Score</span><span class="v" id="stScore">0</span></div>
+    <div class="stat"><span class="k">Time</span><span class="v" id="stTime">0:00</span></div>
+    <div class="stat"><span class="k">Mistakes</span><span class="v" id="stMiss">0</span></div>
+    <div class="stat"><span class="k">Hints left</span><span class="v" id="stHint">3</span></div>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+
+  <nav class="levels" id="levelNav" aria-label="Choose level"></nav>
+
+  <main class="boards">
+    <section class="board">
+      <div class="cap">Original</div>
+      <div class="stage" id="stageA" role="img" aria-label="Original picture. Tap a difference."></div>
+    </section>
+    <section class="board">
+      <div class="cap">Spot the changes</div>
+      <div class="stage" id="stageB" role="img" aria-label="Changed picture. Tap a difference."></div>
+    </section>
+  </main>
+
+  <div class="controls">
+    <button class="btn" id="hintBtn" type="button">💡 Hint (−50)</button>
+    <button class="btn secondary" id="restartBtn" type="button">↺ Restart level</button>
+    <button class="btn secondary" id="nextBtn" type="button" disabled>Next level →</button>
+  </div>
+
+  <p class="how">
+    <b>How to play:</b> each pair of pictures hides <b>7 differences</b>. Tap or click a difference
+    on either picture to mark it (+100). Wrong taps cost −25. You get <b>3 hints per level</b> (−50 each).
+    Finish all 6 levels for your final score! Keyboard: Tab to a spot and press Enter, or press <b>H</b> for a hint.
+  </p>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="overlay" id="overlay">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+    <div class="big" id="ovEmoji">🎉</div>
+    <h2 id="ovTitle">Level complete!</h2>
+    <p id="ovText"></p>
+    <div class="grid" id="ovGrid"></div>
+    <button class="btn" id="ovBtn" type="button">Next level →</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- tiny SVG helpers (shared 400x300 coordinate system) ---------- */
+const C=(x,y,r,f,o="")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
+const E=(x,y,rx,ry,f,o="")=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${o}/>`;
+const R=(x,y,w,h,f,rx=0,o="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" ${o}/>`;
+const P=(pts,f,o="")=>`<polygon points="${pts}" fill="${f}" ${o}/>`;
+const L=(x1,y1,x2,y2,s,w=3,o="")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" ${o}/>`;
+const T=(x,y,str,size,f,extra="")=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="800" fill="${f}" text-anchor="middle" font-family="inherit" ${extra}>${str}</text>`;
+const cloud=(x,y,s=1,f="#ffffff")=>`<g fill="${f}">${E(x,y,30*s,15*s,f)}${E(x-20*s,y+5*s,20*s,11*s,f)}${E(x+21*s,y+5*s,21*s,12*s,f)}${E(x+2*s,y-9*s,20*s,14*s,f)}</g>`;
+const bird=(x,y,f="#334155")=>`<path d="M ${x-11} ${y} Q ${x-4} ${y-8} ${x} ${y} Q ${x+4} ${y-8} ${x+11} ${y}" fill="none" stroke="${f}" stroke-width="3" stroke-linecap="round"/>`;
+const star=(x,y,r,f="#ffd94d")=>{let p="";for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;p+=`${(x+rr*Math.cos(a)).toFixed(1)},${(y+rr*Math.sin(a)).toFixed(1)} `;}return P(p.trim(),f);};
+const flower=(x,y,petal,center="#ffd94d")=>`<g>${[0,72,144,216,288].map(a=>{const r=a*Math.PI/180;return C(x+7*Math.cos(r),y+7*Math.sin(r),6,petal);}).join("")}${C(x,y,5,center)}</g>`;
+
+/* ---------- levels: draw(v) v=0 original, v=1 changed ---------- */
+const LEVELS=[
+{
+  name:"Sunny Park", emoji:"🌳",
+  diffs:[
+    {x:55,y:52,r:36,label:"The sun changed colour and lost its rays"},
+    {x:152,y:46,r:36,label:"A cloud disappeared"},
+    {x:288,y:52,r:34,label:"An extra bird appeared"},
+    {x:338,y:108,r:36,label:"The kite changed colour"},
+    {x:92,y:148,r:38,label:"The apples turned green"},
+    {x:232,y:228,r:38,label:"The bench cushion changed colour"},
+    {x:348,y:256,r:36,label:"The flowers changed colour"}
+  ],
+  draw(v){
+    const rays=v?"":Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return L(55+30*Math.cos(a),52+30*Math.sin(a),55+40*Math.cos(a),52+40*Math.sin(a),"#ffb703",5);}).join("");
+    const apples=[[70,128],[95,118],[118,140],[80,162],[108,168]].map(([x,y])=>C(x,y,8,v?"#7ac74f":"#e63946")).join("");
+    return `
+    ${R(0,0,400,300,"#aee3ff")}${R(0,205,400,95,"#6fce62")}${E(200,318,280,70,"#57bd4e")}
+    ${rays}${C(55,52,26,v?"#ff8c42":"#ffd94d")}${C(47,47,3.4,"#8a5a00")}${C(63,47,3.4,"#8a5a00")}<path d="M46 59 Q55 66 64 59" stroke="#8a5a00" stroke-width="3" fill="none" stroke-linecap="round"/>
+    ${v?"":cloud(152,46,1)}${cloud(238,78,.62,"#f2fbff")}
+    ${bird(272,52)}${v?bird(304,66):""}
+    ${L(338,128,318,196,"#64748b",2)}${P("338,80 362,108 338,136 314,108",v?"#9b5de5":"#ef476f")}${P("338,80 338,136 314,108",v?"#7b3fc9":"#c9184a")}
+    ${R(86,168,13,52,"#8a5a33",5)}${C(92,140,44,"#2f9e44")}${C(62,158,28,"#37b24d")}${C(122,158,28,"#37b24d")}${apples}
+    ${R(178,214,108,11,"#a9743f",4)}${R(178,196,108,10,"#bd8750",4)}${R(186,225,10,26,"#6b4423")}${R(268,225,10,26,"#6b4423")}
+    ${R(196,202,72,15,v?"#3a86ff":"#ef476f",7)}
+    ${[330,352,368].map((x,i)=>`${L(x,272,x,258,"#2f9e44",3)}${flower(x,252-i*3,v?"#ffd94d":"#ff8fab",v?"#ff8c42":"#fff3b0")}`).join("")}
+    ${[30,55,150,300].map(x=>flower(x,272,"#ffffff")).join("")}
+    <path d="M0 300 Q120 252 210 300 Z" fill="#f4e3b2"/>`;
+  }
+},
+{
+  name:"Cosy Kitchen", emoji:"🍳",
+  diffs:[
+    {x:68,y:64,r:34,label:"The clock shows a different time"},
+    {x:302,y:82,r:40,label:"The curtains changed colour"},
+    {x:152,y:74,r:34,label:"The hanging pan became a ladle"},
+    {x:56,y:182,r:36,label:"The fridge magnet changed shape"},
+    {x:182,y:208,r:34,label:"The mug changed colour"},
+    {x:264,y:208,r:38,label:"The banana became an apple"},
+    {x:352,y:192,r:36,label:"Flowers appeared on the plant"}
+  ],
+  draw(v){
+    return `
+    ${R(0,0,400,300,"#fdeeda")}${R(0,232,400,68,"#d9a066")}
+    ${[0,1,2,3,4,5].map(i=>L(i*72,232,i*72-24,300,"#c68b4e",3)).join("")}
+    ${C(68,64,30,"#ffffff")}${C(68,64,30,"none",'stroke="#8a5a33" stroke-width="6"')}
+    ${v?L(68,64,68,44,"#333",4)+L(68,64,84,72,"#333",4):L(68,64,54,52,"#333",4)+L(68,64,68,84,"#333",4)}${C(68,64,4,"#e63946")}
+    ${R(252,28,100,108,"#bfe7ff",6)}${R(252,28,100,108,"none",6,'stroke="#8a5a33" stroke-width="7"')}${L(302,28,302,136,"#8a5a33",5)}${L(252,82,352,82,"#8a5a33",5)}
+    ${P("252,28 282,28 272,112 252,124",v?"#3a86ff":"#ff8fab")}${P("352,28 322,28 332,112 352,124",v?"#3a86ff":"#ff8fab")}
+    ${C(330,52,13,"#ffd94d")}${cloud(282,58,.5)}
+    ${L(120,34,196,34,"#64748b",5)}
+    ${v?L(152,34,152,66,"#64748b",5)+E(152,80,13,17,"#94a3b8"):L(152,34,152,52,"#64748b",5)+C(152,76,24,"#475569")+C(152,76,16,"#64748b")}
+    ${R(22,118,72,140,"#dbeafe",10)}${L(22,168,94,168,"#93c5fd",4)}${R(84,132,5,26,"#64748b",2)}${R(84,182,5,34,"#64748b",2)}
+    ${v?`<path d="M56 196 C38 178 44 160 56 170 C68 160 74 178 56 196Z" fill="#ef476f"/>`:star(56,182,17,"#ffb703")}
+    ${R(112,196,220,16,"#a9743f",5)}${R(124,212,12,44,"#8a5a33")}${R(308,212,12,44,"#8a5a33")}
+    ${R(166,182,32,28,v?"#06b6a4":"#e63946",6)}<path d="M198 188 Q216 196 198 204" fill="none" stroke="${v?"#06b6a4":"#e63946"}" stroke-width="6"/>
+    <path d="M176 174 Q182 164 176 156 M190 174 Q196 164 190 156" stroke="#cbd5e1" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M228 198 Q264 224 300 198 L292 214 Q264 226 236 214Z" fill="#7c4dff"/>
+    ${C(246,192,13,"#ff8c42")}${C(284,192,13,"#e63946")}
+    ${v?C(265,182,14,"#37b24d")+L(265,170,270,160,"#8a5a33",4):`<path d="M246 184 Q266 162 290 178 Q268 176 254 192Z" fill="#ffd94d"/>`}
+    ${P("336,214 368,214 362,248 342,248","#e07a5f")}${L(352,214,352,192,"#2f9e44",5)}
+    ${E(336,188,15,9,"#37b24d",'transform="rotate(-28 336 188)"')}${E(368,188,15,9,"#2f9e44",'transform="rotate(28 368 188)"')}${E(352,176,10,16,"#40c057")}
+    ${v?flower(338,172,"#ff8fab")+flower(366,170,"#c77dff"):""}`;
+  }
+},
+{
+  name:"Beach Day", emoji:"🏖️",
+  diffs:[
+    {x:58,y:50,r:36,label:"A cloud covered the sun"},
+    {x:298,y:96,r:40,label:"The sail became striped"},
+    {x:112,y:162,r:42,label:"The umbrella changed colour"},
+    {x:354,y:118,r:34,label:"Two coconuts disappeared"},
+    {x:212,y:246,r:36,label:"The bucket changed colour"},
+    {x:322,y:256,r:36,label:"The crab became a shell"},
+    {x:68,y:260,r:34,label:"The starfish changed colour"}
+  ],
+  draw(v){
+    const sail=v?P("298,58 298,116 332,116","#ffffff")+P("298,74 314,116 298,116","#ef476f")+P("298,58 316,90 298,90","#ef476f")
+                :P("298,58 298,116 332,116","#ffffff");
+    return `
+    ${R(0,0,400,150,"#9fdcff")}${R(0,138,400,74,"#25b6d9")}${R(0,204,400,96,"#ffe3a3")}
+    <path d="M0 206 Q60 192 120 206 T240 206 T400 204 V300 H0Z" fill="#ffedb8"/>
+    ${C(58,50,25,"#ffd94d")}${v?cloud(66,54,.95):cloud(150,44,.8)}
+    ${sail}${P("294,66 294,116 270,116","#e0f2fe")}${P("262,118 340,118 326,134 276,134","#b5651d")}${L(298,52,298,118,"#8a5a33",4)}
+    ${[30,90,170,240,360].map((x,i)=>`<path d="M${x} ${162+i*9} q12 -8 24 0 q12 8 24 0" stroke="#bff1ff" stroke-width="4" fill="none" stroke-linecap="round"/>`).join("")}
+    ${L(112,168,128,248,"#8a5a33",6)}
+    ${P("112,108 178,172 112,156 46,172",v?"#3a86ff":"#ef476f")}${P("112,108 145,166 112,156 79,166","#ffffff")}
+    ${R(66,238,92,14,"#ff8fab",7)}${R(76,224,72,16,"#ffd6e0",7)}
+    <path d="M366 252 Q356 176 344 128" stroke="#a9743f" stroke-width="13" fill="none" stroke-linecap="round"/>
+    ${[[-52,-16],[-30,-30],[4,-34],[38,-24],[52,-4]].map(([dx,dy])=>`<path d="M346 122 Q${346+dx} ${122+dy} ${346+dx*1.7} ${132+dy*.4}" stroke="#2f9e44" stroke-width="8" fill="none" stroke-linecap="round"/>`).join("")}
+    ${C(338,132,9,"#8a5a33")}${v?"":C(356,134,9,"#8a5a33")+C(347,146,9,"#754c26")}
+    ${P("192,228 232,228 226,264 198,264",v?"#ff70a6":"#ffd94d")}<path d="M194 228 Q212 206 230 228" stroke="#64748b" stroke-width="4" fill="none"/>${E(212,228,20,6,"#f4e3b2")}
+    ${v?`<path d="M300 268 Q322 232 344 268 Q322 256 300 268Z" fill="#ffb3c6"/><path d="M310 262 L318 244 M322 260 L322 240 M334 262 L326 244" stroke="#ff8fab" stroke-width="4"/>`
+       :`${E(322,258,20,14,"#e63946")}${C(314,244,4,"#111")}${C(330,244,4,"#111")}${C(306,250,10,"#e63946")}${C(338,250,10,"#e63946")}${L(304,268,288,278,"#c9184a",5)}${L(340,268,356,278,"#c9184a",5)}`}
+    ${star(68,260,22,v?"#9b5de5":"#ff8c42")}${C(68,260,4,"#fff3b0")}
+    ${C(160,278,7,"#ffb3c6")}${C(262,282,6,"#ffffff")}`;
+  }
+},
+{
+  name:"City Night", emoji:"🌃",
+  diffs:[
+    {x:346,y:50,r:34,label:"The full moon became a crescent"},
+    {x:92,y:44,r:36,label:"Extra stars appeared"},
+    {x:92,y:142,r:42,label:"The lit windows changed"},
+    {x:232,y:104,r:42,label:"The neon sign changed"},
+    {x:334,y:182,r:34,label:"The traffic light changed"},
+    {x:182,y:250,r:42,label:"The car changed colour"},
+    {x:44,y:202,r:36,label:"The street lamp went out"}
+  ],
+  draw(v){
+    const win=(x,y,lit)=>R(x,y,17,22,lit?"#ffd94d":"#334155",3);
+    const litA=[1,0,1,0,1,0,0,1,1,0,1,0], litB=[0,1,0,1,0,1,1,0,0,1,0,1];
+    const wins=(v?litB:litA).map((lit,i)=>win(58+(i%3)*27,102+Math.floor(i/3)*32,lit)).join("");
+    const wins2=Array.from({length:12},(_,i)=>win(196+(i%3)*27,132+Math.floor(i/3)*30,i%3!==1)).join("");
+    return `
+    ${R(0,0,400,300,"#141b3d")}${R(0,258,400,42,"#232946")}
+    ${[[30,30],[150,24],[210,52],[262,30],[316,86],[128,70]].map(([x,y])=>star(x,y,6,"#e0e7ff")).join("")}
+    ${v?star(72,36,9)+star(104,54,7)+star(92,26,6):star(92,44,6,"#e0e7ff")}
+    ${C(346,50,24,"#f8f3d4")}${v?C(360,42,21,"#141b3d"):C(338,43,5,"#e7dfae")+C(354,58,4,"#e7dfae")}
+    ${R(44,86,104,176,"#2b3566")}${R(44,86,104,14,"#1e274e")}${wins}
+    ${R(182,116,104,146,"#232c58")}${wins2}
+    ${R(176,84,112,40,"#111827",10)}${R(176,84,112,40,"none",10,`stroke="${v?"#22d3ee":"#ff70a6"}" stroke-width="3"`)}
+    ${T(232,112,v?"CAFÉ":"OPEN",25,v?"#22d3ee":"#ff70a6")}
+    ${R(306,128,58,134,"#1e274e")}${[0,1,2].map(i=>win(320,146+i*34,i!==1)).join("")}
+    ${L(334,150,334,262,"#475569",6)}${R(320,150,28,64,"#111827",8)}
+    ${C(334,164,8,v?"#334155":"#ef4444")}${C(334,182,8,"#f59e0b")}${C(334,200,8,v?"#22c55e":"#334155")}
+    ${L(44,262,44,196,"#475569",6)}<path d="M44 196 Q44 178 62 178" stroke="#475569" stroke-width="6" fill="none"/>
+    ${v?C(66,184,9,"#64748b"):C(66,184,26,"#ffd94d",'opacity=".28"')+C(66,184,10,"#ffe873")}
+    <path d="M104 252 Q112 224 148 220 L168 202 Q176 194 196 194 L228 194 Q244 194 256 208 L272 220 Q292 226 292 252Z" fill="${v?"#ffd94d":"#e63946"}"/>
+    ${R(150,204,42,18,"#bfe7ff",5)}${R(200,204,40,18,"#bfe7ff",5)}${C(140,254,17,"#111827")}${C(140,254,8,"#cbd5e1")}${C(254,254,17,"#111827")}${C(254,254,8,"#cbd5e1")}
+    ${C(288,238,6,"#fff3b0")}${R(0,272,400,5,"#f8fafc")}${[20,110,200,290].map(x=>R(x,286,52,6,"#ffd94d",3)).join("")}`;
+  }
+},
+{
+  name:"Flower Garden", emoji:"🌻",
+  diffs:[
+    {x:318,y:70,r:36,label:"The butterfly changed colour"},
+    {x:88,y:84,r:34,label:"The bee disappeared"},
+    {x:78,y:240,r:40,label:"The tulips changed colour"},
+    {x:302,y:240,r:38,label:"The watering can changed colour"},
+    {x:192,y:258,r:34,label:"The mushroom lost its spots"},
+    {x:350,y:148,r:36,label:"The birdhouse roof changed colour"},
+    {x:152,y:162,r:40,label:"The sunflower got a smile"}
+  ],
+  draw(v){
+    const tulip=(x,y,f)=>`${L(x,y+34,x,y+8,"#2f9e44",4)}<path d="M${x-11} ${y-14} Q${x-11} ${y+12} ${x} ${y+12} Q${x+11} ${y+12} ${x+11} ${y-14} L${x+4} ${y-5} L${x} ${y-16} L${x-4} ${y-5}Z" fill="${f}"/>`;
+    const petals=Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return E(152+34*Math.cos(a),162+34*Math.sin(a),15,8,"#ffb703",`transform="rotate(${i*30} ${152+34*Math.cos(a)} ${162+34*Math.sin(a)})"`);}).join("");
+    return `
+    ${R(0,0,400,300,"#bdeaff")}${R(0,198,400,102,"#69c24f")}${E(200,322,300,74,"#57b843")}
+    ${C(48,44,24,"#ffd94d")}${cloud(150,42,.8)}${cloud(262,66,.55,"#f2fbff")}
+    ${[16,58,100,142,184,226,268,310,352].map(x=>P(`${x},150 ${x+16},132 ${x+32},150 ${x+32},214 ${x},214`,"#f4e3c2")).join("")}
+    ${R(0,166,400,10,"#e2c491")}${R(0,196,400,10,"#e2c491")}
+    ${L(152,262,152,196,"#2f9e44",7)}${E(132,226,20,10,"#37b24d",'transform="rotate(-26 132 226)"')}${petals}${C(152,162,27,"#8a5a33")}
+    ${v?C(143,156,3.4,"#fff3b0")+C(161,156,3.4,"#fff3b0")+'<path d="M141 168 Q152 178 163 168" stroke="#fff3b0" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+       :C(143,156,3,"#5c3a1a")+C(161,156,3,"#5c3a1a")+C(152,170,3,"#5c3a1a")}
+    ${E(302,62,17,11,v?"#3a86ff":"#ff70a6",'transform="rotate(-32 302 62)"')}${E(334,62,17,11,v?"#3a86ff":"#ff70a6",'transform="rotate(32 334 62)"')}
+    ${E(306,82,13,9,v?"#90caf9":"#ffb3c6",'transform="rotate(28 306 82)"')}${E(330,82,13,9,v?"#90caf9":"#ffb3c6",'transform="rotate(-28 330 82)"')}
+    ${E(318,72,5,17,"#333")}${L(318,56,306,42,"#333",3)}${L(318,56,330,42,"#333",3)}
+    ${v?"":`${E(88,84,17,13,"#ffd94d")}${L(80,73,80,95,"#333",5)}${L(92,72,92,96,"#333",5)}${E(84,66,12,7,"#ffffff",'opacity=".85" transform="rotate(-24 84 66)"')}${C(102,80,2.6,"#111")}`}
+    ${tulip(48,228,v?"#9b5de5":"#e63946")}${tulip(80,238,v?"#c77dff":"#ff5964")}${tulip(110,228,v?"#9b5de5":"#e63946")}
+    ${P("282,224 326,224 318,264 290,264",v?"#ff8c42":"#06b6a4")}<path d="M282 232 L252 214 L246 226 L280 246Z" fill="${v?"#e56b1f":"#048a7c"}"/>
+    <path d="M326 230 Q348 240 324 256" stroke="${v?"#e56b1f":"#048a7c"}" stroke-width="7" fill="none"/>
+    ${[238,228,218].map((x,i)=>C(x,232+i*4,3.4,"#7dd3fc")).join("")}
+    ${R(184,252,16,24,"#fff3e0",6)}<path d="M158 254 Q192 214 226 254Z" fill="#e63946"/>
+    ${v?"":C(180,242,6,"#ffffff")+C(202,236,5,"#ffffff")+C(194,248,4,"#ffffff")}
+    ${L(350,214,350,168,"#8a5a33",7)}${R(326,128,48,44,"#ffd6a5",5)}${P("320,130 350,104 380,130",v?"#3a86ff":"#e63946")}${C(350,146,10,"#5c3a1a")}${L(338,164,362,164,"#8a5a33",5)}
+    ${[24,132,238,372].map(x=>flower(x,282,"#ffffff")).join("")}`;
+  }
+},
+{
+  name:"Outer Space", emoji:"🚀",
+  diffs:[
+    {x:84,y:82,r:42,label:"The planet lost its ring"},
+    {x:204,y:58,r:38,label:"The satellite panels changed colour"},
+    {x:302,y:112,r:40,label:"An astronaut appeared in the window"},
+    {x:182,y:152,r:36,label:"An extra asteroid appeared"},
+    {x:56,y:178,r:36,label:"A shooting star appeared"},
+    {x:112,y:244,r:36,label:"The flag changed colour"},
+    {x:346,y:238,r:38,label:"The alien disappeared"}
+  ],
+  draw(v){
+    return `
+    ${R(0,0,400,300,"#0d1030")}
+    ${[[24,26],[150,20],[262,34],[368,24],[330,150],[36,120],[238,120],[120,140]].map(([x,y])=>star(x,y,6,"#e0e7ff")).join("")}
+    ${C(84,82,34,"#c77dff")}${E(72,70,13,8,"#9d4edd",'opacity=".65"')}${E(98,96,15,9,"#9d4edd",'opacity=".5"')}
+    ${v?"":`<ellipse cx="84" cy="88" rx="58" ry="15" fill="none" stroke="#ffd94d" stroke-width="8" transform="rotate(-14 84 88)"/>`}
+    ${R(192,48,24,20,"#cbd5e1",4)}${R(146,42,42,32,v?"#ff8c42":"#3a86ff",4)}${R(220,42,42,32,v?"#ff8c42":"#3a86ff",4)}
+    ${L(157,42,157,74,"#dbeafe",3)}${L(171,42,171,74,"#dbeafe",3)}${L(231,42,231,74,"#dbeafe",3)}${L(245,42,245,74,"#dbeafe",3)}
+    ${L(204,68,204,88,"#94a3b8",4)}${C(204,92,5,"#ef4444")}
+    <path d="M302 36 Q338 84 330 150 L274 150 Q266 84 302 36Z" fill="#f1f5f9"/>
+    ${P("276,128 244,176 278,162","#e63946")}${P("328,128 360,176 326,162","#e63946")}${R(274,146,56,14,"#e63946",5)}
+    ${C(302,102,23,"#7dd3fc")}${C(302,102,23,"none",'stroke="#94a3b8" stroke-width="6"')}
+    ${v?C(302,106,13,"#ffd6a5")+C(297,103,2.4,"#111")+C(307,103,2.4,"#111")+'<path d="M296 111 Q302 116 308 111" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>':C(294,94,6,"#e0f7ff",'opacity=".8"')}
+    ${P("286,162 302,196 318,162","#ffb703")}${P("294,162 302,182 310,162","#ff8c42")}
+    ${P("158,138 186,126 204,146 194,172 164,170 150,154","#8d99ae")}${C(176,148,8,"#6c7a8d")}${C(190,160,5,"#6c7a8d")}
+    ${v?P("206,166 224,158 234,172 224,186 208,182","#a8b6c4"):""}
+    ${v?`<path d="M26 196 L78 162" stroke="#ffd94d" stroke-width="5" stroke-linecap="round"/>${star(84,158,11)}`:star(56,178,8,"#e0e7ff")}
+    <path d="M0 300 L0 262 Q90 236 190 254 Q300 272 400 250 L400 300Z" fill="#cbd5e1"/>
+    ${E(70,278,30,9,"#94a3b8")}${E(238,282,38,10,"#94a3b8")}${E(352,272,24,8,"#a8b6c4")}
+    ${L(112,262,112,216,"#64748b",5)}${P("112,216 148,226 112,238",v?"#3a86ff":"#e63946")}${star(126,227,6,"#ffffff")}
+    ${v?"":`${E(346,238,22,26,"#51cf66")}${C(346,206,19,"#69db7c")}${E(338,204,6,9,"#111")}${E(354,204,6,9,"#111")}
+      <path d="M338 218 Q346 224 354 218" stroke="#1e6b34" stroke-width="3" fill="none" stroke-linecap="round"/>
+      ${L(346,188,334,172,"#51cf66",4)}${C(332,170,6,"#ffd94d")}${L(346,188,358,172,"#51cf66",4)}${C(360,170,6,"#ffd94d")}
+      ${L(326,238,306,254,"#51cf66",8)}${L(366,238,384,222,"#51cf66",8)}`}
+    ${C(160,262,5,"#f8fafc")}${C(292,258,4,"#f8fafc")}`;
+  }
+}
+];
+</script>
+<script>
+"use strict";
+/* ---------- game state ---------- */
+const $=id=>document.getElementById(id);
+const stageA=$("stageA"),stageB=$("stageB");
+let level=0,found=new Set(),score=0,mistakes=0,hintsLeft=3,hintsUsed=0;
+let levelSecs=0,totalSecs=0,timer=null,playing=false;
+let completed=new Set(),levelScores={},correctClicks=0,totalClicks=0,attemptDelta=0;
+
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function toast(msg){
+  const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2100);
+}
+function svgFor(lv,v){
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${LEVELS[lv].draw(v)}</svg>`;
+}
+function buildNav(){
+  $("levelNav").innerHTML=LEVELS.map((l,i)=>
+    `<button type="button" data-lv="${i}" class="${i===level?"active":""} ${completed.has(i)?"done":""}">${l.emoji} ${i+1}. ${l.name}</button>`
+  ).join("");
+  $("levelNav").querySelectorAll("button").forEach(b=>
+    b.addEventListener("click",()=>startLevel(+b.dataset.lv)));
+}
+function updateHUD(){
+  const total=LEVELS[level].diffs.length;
+  $("stFound").textContent=found.size+" / "+total;
+  $("stScore").textContent=score;
+  $("stTime").textContent=fmt(levelSecs);
+  $("stMiss").textContent=mistakes;
+  $("stHint").textContent=hintsLeft;
+  $("prog").style.width=(found.size/total*100)+"%";
+  $("hintBtn").disabled=!playing||hintsLeft<=0;
+  $("nextBtn").disabled=!completed.has(level)||level>=LEVELS.length-1;
+}
+function addMarker(stage,d){
+  const m=document.createElement("div");
+  m.className="marker";
+  m.style.left=(d.x/400*100)+"%";m.style.top=(d.y/300*100)+"%";
+  stage.appendChild(m);
+}
+function addSpots(stage){
+  LEVELS[level].diffs.forEach((d,i)=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="spot";
+    b.style.left=(d.x/400*100)+"%";b.style.top=(d.y/300*100)+"%";
+    b.setAttribute("aria-label","Check this spot for a difference");
+    b.addEventListener("click",ev=>{ev.stopPropagation();trySpot(i,stage);});
+    stage.appendChild(b);
+  });
+}
+function startLevel(i){
+  if(playing&&attemptDelta!==0){score=Math.max(0,score-attemptDelta);} // roll back unfinished attempt (anti score-farming)
+  attemptDelta=0;
+  level=i;found=new Set();hintsLeft=3;levelSecs=0;playing=true;
+  stageA.innerHTML=svgFor(i,0);stageB.innerHTML=svgFor(i,1);
+  addSpots(stageA);addSpots(stageB);
+  $("levelTitle").textContent=`Level ${i+1} of ${LEVELS.length} · ${LEVELS[i].emoji} ${LEVELS[i].name} — find ${LEVELS[i].diffs.length} differences`;
+  $("overlay").classList.remove("show");
+  buildNav();updateHUD();
+  clearInterval(timer);
+  timer=setInterval(()=>{if(playing){levelSecs++;totalSecs++;$("stTime").textContent=fmt(levelSecs);}},1000);
+}
+function registerHit(i){
+  const d=LEVELS[level].diffs[i];
+  found.add(i);correctClicks++;score+=100;attemptDelta+=100;
+  [stageA,stageB].forEach(st=>{const sp=st.querySelectorAll('.spot')[i];if(sp)sp.disabled=true;});
+  addMarker(stageA,d);addMarker(stageB,d);
+  toast("✅ "+d.label+"  (+100)");
+  updateHUD();
+  if(found.size===LEVELS[level].diffs.length)finishLevel();
+}
+function registerMiss(stage,x,y){
+  mistakes++;{const cut=Math.min(25,score);score-=cut;attemptDelta-=cut;}
+  const m=document.createElement("div");
+  m.className="miss";m.textContent="✕";
+  m.style.left=(x/400*100)+"%";m.style.top=(y/300*100)+"%";
+  stage.appendChild(m);setTimeout(()=>m.remove(),720);
+  toast("❌ Not a difference (−25)");
+  updateHUD();
+}
+function trySpot(i,stage){
+  if(!playing)return;
+  totalClicks++;
+  if(found.has(i)){toast("Already found that one!");return;}
+  registerHit(i);
+}
+function onStageClick(stage,ev){
+  if(!playing)return;
+  const rect=stage.getBoundingClientRect();
+  const x=(ev.clientX-rect.left)/rect.width*400;
+  const y=(ev.clientY-rect.top)/rect.height*300;
+  totalClicks++;
+  let best=-1,bestDist=1e9;
+  LEVELS[level].diffs.forEach((d,i)=>{
+    const dist=Math.hypot(x-d.x,y-d.y);
+    if(dist<bestDist){bestDist=dist;best=i;}
+  });
+  const d=LEVELS[level].diffs[best];
+  if(bestDist<=d.r){
+    if(found.has(best)){toast("Already found that one!");return;}
+    registerHit(best);
+  }else{
+    registerMiss(stage,x,y);
+  }
+}
+stageA.addEventListener("click",ev=>onStageClick(stageA,ev));
+stageB.addEventListener("click",ev=>onStageClick(stageB,ev));
+
+function useHint(){
+  if(!playing||hintsLeft<=0)return;
+  const left=LEVELS[level].diffs.map((d,i)=>i).filter(i=>!found.has(i));
+  if(!left.length)return;
+  hintsLeft--;hintsUsed++;{const cut=Math.min(50,score);score-=cut;attemptDelta-=cut;}
+  const d=LEVELS[level].diffs[left[Math.floor(Math.random()*left.length)]];
+  [stageA,stageB].forEach(stage=>{
+    const h=document.createElement("div");
+    h.className="hintring";
+    h.style.left=(d.x/400*100)+"%";h.style.top=(d.y/300*100)+"%";
+    stage.appendChild(h);setTimeout(()=>h.remove(),2300);
+  });
+  toast("💡 Hint used (−50) — look at the pulsing ring!");
+  updateHUD();
+}
+$("hintBtn").addEventListener("click",useHint);
+document.addEventListener("keydown",ev=>{
+  if((ev.key==="h"||ev.key==="H")&&!ev.metaKey&&!ev.ctrlKey)useHint();
+});
+$("restartBtn").addEventListener("click",()=>{
+  if(completed.has(level)&&levelScores[level]!=null){
+    score=Math.max(0,score-levelScores[level]);delete levelScores[level];completed.delete(level);
+  }
+  startLevel(level);toast("Level restarted — good luck!");
+});
+$("nextBtn").addEventListener("click",()=>{
+  if(level<LEVELS.length-1)startLevel(level+1);
+});
+
+function finishLevel(){
+  playing=false;clearInterval(timer);
+  const timeBonus=Math.max(0,300-levelSecs*2);
+  score+=timeBonus;attemptDelta=0; // banked
+  completed.add(level);levelScores[level]=LEVELS[level].diffs.length*100+timeBonus;
+  buildNav();updateHUD();
+  const last=level===LEVELS.length-1;
+  const allDone=completed.size===LEVELS.length;
+  if(allDone){
+    const acc=totalClicks?Math.round(correctClicks/totalClicks*100):100;
+    $("ovEmoji").textContent="🏆";
+    $("ovTitle").textContent="You found them all!";
+    $("ovText").textContent="All 6 levels complete. Sharp eyes, detective!";
+    $("ovGrid").innerHTML=`
+      <div class="cell"><div class="k">Final score</div><div class="v">${score}</div></div>
+      <div class="cell"><div class="k">Total time</div><div class="v">${fmt(totalSecs)}</div></div>
+      <div class="cell"><div class="k">Accuracy</div><div class="v">${acc}%</div></div>
+      <div class="cell"><div class="k">Mistakes · Hints</div><div class="v">${mistakes} · ${hintsUsed}</div></div>`;
+    $("ovBtn").textContent="▶ Play again";
+    $("ovBtn").onclick=()=>{
+      score=0;mistakes=0;hintsUsed=0;totalSecs=0;correctClicks=0;totalClicks=0;attemptDelta=0;playing=false;
+      completed=new Set();levelScores={};startLevel(0);
+    };
+  }else{
+    $("ovEmoji").textContent=LEVELS[level].emoji;
+    $("ovTitle").textContent="Level complete!";
+    $("ovText").textContent=`You found all ${LEVELS[level].diffs.length} differences in ${LEVELS[level].name}.`;
+    $("ovGrid").innerHTML=`
+      <div class="cell"><div class="k">Level time</div><div class="v">${fmt(levelSecs)}</div></div>
+      <div class="cell"><div class="k">Time bonus</div><div class="v">+${timeBonus}</div></div>
+      <div class="cell"><div class="k">Score so far</div><div class="v">${score}</div></div>
+      <div class="cell"><div class="k">Levels done</div><div class="v">${completed.size} / ${LEVELS.length}</div></div>`;
+    $("ovBtn").textContent=last?"Pick a level above ↑":"Next level →";
+    $("ovBtn").onclick=()=>{
+      $("overlay").classList.remove("show");
+      if(!last)startLevel(level+1);
+    };
+  }
+  setTimeout(()=>$("overlay").classList.add("show"),650);
+}
+startLevel(0);
+</script>
+</body>
+</html>
